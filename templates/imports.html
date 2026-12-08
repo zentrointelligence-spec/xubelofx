@@ -1,0 +1,75 @@
+{% extends "layout.html" %}
+{% block title %}Excel Import · FX Ledger{% endblock %}
+{% block content %}
+<header>
+  <div><small>DATA MIGRATION</small><h1>Excel import and reconciliation</h1></div>
+  <a href="/imports/template">Download template</a>
+</header>
+<section class="panel">
+  <h2>Upload workbook for preview</h2>
+  <p>Required columns: kind, currency, foreign_amount, buy_rate, sell_rate, contact_name. Nothing enters the ledger until you confirm.</p>
+  <form method="post" action="/imports/preview" enctype="multipart/form-data" class="team-form">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label>Branch
+      <select name="branch_id">{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select>
+    </label>
+    <label>Excel file<input type="file" name="file" accept=".xlsx" required></label>
+    <button class="primary" type="submit">Validate and preview</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>Import batches</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th><th>Status</th><th>Rows</th><th>Valid</th><th>Errors</th>
+          <th>Expected total</th><th>Imported total</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in batches %}
+        <tr>
+          <td><a href="/imports?batch={{ b.id }}">{{ b.filename }}</a></td>
+          <td>{{ b.status }}</td>
+          <td>{{ b.total_rows }}</td>
+          <td>{{ b.valid_rows }}</td>
+          <td>{{ b.error_rows }}</td>
+          <td>{{ b.expected_local_total }}</td>
+          <td>{{ b.imported_local_total }}</td>
+          <td>
+            {% if b.status == "PREVIEW" and b.error_rows == 0 %}
+            <form method="post" action="/imports/{{ b.id }}/commit">
+              <input type="hidden" name="_csrf" value="{{ csrf }}">
+              <button type="submit">Commit all rows</button>
+            </form>
+            {% elif b.error_rows %}Correct workbook and upload again{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% if selected %}
+<section class="panel">
+  <h2>Rows in {{ selected.filename }}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Row</th><th>Status</th><th>Data</th><th>Error</th><th>Deal</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.row_number }}</td>
+          <td>{{ r.status }}</td>
+          <td><small>{{ r.raw_data }}</small></td>
+          <td class="red">{{ r.error or "" }}</td>
+          <td>{{ r.deal_id or "" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block title %}Account · FX Ledger{% endblock %}
+{% block content %}
+<header>
+  <div><small>SECURITY</small><h1>My account</h1></div>
+  <span>{{ user.email }}</span>
+</header>
+{% if message %}
+<div class="panel">{{ message }}{% if action_url %}<p><a href="{{ action_url }}">{{ action_url }}</a></p>{% endif %}</div>
+{% endif %}
+<section class="analytics-grid">
+  <article class="panel">
+    <h2>Email verification</h2>
+    <p>{{ "Verified" if verified else "Not verified" }}</p>
+    {% if not verified %}
+    <form method="post" action="/account/send-verification">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <button class="primary" type="submit">Generate verification link</button>
+    </form>
+    {% endif %}
+  </article>
+  <article class="panel">
+    <h2>Change password</h2>
+    <form method="post" action="/account/password" class="auth-form">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <label>Current password<input type="password" name="current_password" required></label>
+      <label>New password<input type="password" name="new_password" minlength="8" required></label>
+      <button class="primary" type="submit">Update password</button>
+    </form>
+  </article>
+  {% if user.role == "ADMIN" %}
+  <article class="panel">
+    <h2>Optional KYC</h2>
+    <p>KYC is off by default. Cashiers can record deals without ID. Turn this on only if your shop wants identity records.</p>
+    <form method="post" action="/account/kyc">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <label><input type="checkbox" name="enabled" value="on" {% if kyc_enabled %}checked{% endif %}> Enable optional KYC records</label>
+      <button class="primary" type="submit">Save</button>
+    </form>
+  </article>
+  {% endif %}
+</section>
+{% endblock %}

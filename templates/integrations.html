@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% block title %}WhatsApp · FX Ledger{% endblock %}
+{% block content %}
+<header>
+  <div><small>INTEGRATIONS</small><h1>WhatsApp Business</h1></div>
+</header>
+<section class="panel">
+  <h2>Connect number</h2>
+  <form method="post" action="/integrations/whatsapp" class="team-form">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label>Branch
+      <select name="branch_id">{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select>
+    </label>
+    <label>Phone number ID<input name="phone_number_id" required></label>
+    <label>Business phone<input name="business_phone"></label>
+    <label>Permanent token<input type="password" name="access_token" required></label>
+    <button class="primary" type="submit">Save encrypted connection</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>Connections</h2>
+  {% for c in connections %}
+  <p><b>{{ c.business_phone or c.phone_number_id }}</b> · {{ c.phone_number_id }}</p>
+  {% else %}
+  <p>No number connected.</p>
+  {% endfor %}
+</section>
+<section class="panel">
+  <h2>Inbox</h2>
+  <p>Use: <code>BUY USD 1000 @ 4.25 FROM Ali PAID 2000</code></p>
+  {% for m in inbox %}
+  <p><b>{{ m.phone }}</b> · {{ m.status }}<br>{{ m.body }}{% if m.error %}<br><small>{{ m.error }}</small>{% endif %}</p>
+  {% else %}
+  <p>No messages.</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "layout.html" %}
+{% block title %}Audit · FX Ledger{% endblock %}
+{% block content %}
+<header>
+  <div>
+    <small>CONTROL CENTER</small>
+    <h1>Audit{% if kyc_enabled %} and optional KYC{% endif %}</h1>
+  </div>
+  <span>{{ user.role }}</span>
+</header>
+<p>Deals do not require KYC. Identity records are off unless the shop owner turns them on under My account.</p>
+<section class="analytics-grid">
+  {% if kyc_enabled %}
+  <article class="panel">
+    <h2>Optional KYC records</h2>
+    <p>Not required to buy, sell, or collect payment.</p>
+    {% for c in contacts %}
+    <form method="post" action="/compliance/kyc" class="team-form">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="contact_id" value="{{ c.id }}">
+      <label>Contact<input value="{{ c.name }}" disabled></label>
+      <label>ID type<input name="id_type" value="{{ kyc.get(c.id).id_type if kyc.get(c.id) else "" }}"></label>
+      <label>ID number<input name="id_number" value="{{ kyc.get(c.id).id_number if kyc.get(c.id) else "" }}"></label>
+      <label>Nationality<input name="nationality" value="{{ kyc.get(c.id).nationality if kyc.get(c.id) else "" }}"></label>
+      <label>Risk
+        <select name="risk_level">
+          {% for r in ["STANDARD","MEDIUM","HIGH"] %}
+          <option {% if kyc.get(c.id) and kyc.get(c.id).risk_level == r %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Status
+        <select name="status"><option>PENDING</option><option>VERIFIED</option><option>REJECTED</option></select>
+      </label>
+      <button class="primary" type="submit">Save KYC</button>
+    </form>
+    {% else %}
+    <p>Add a customer through a deal first.</p>
+    {% endfor %}
+  </article>
+  {% endif %}
+  <article class="panel">
+    <h2>Reversal approvals</h2>
+    {% for item in reversals %}
+    <div class="metric-list">
+      <div>
+        <span>Deal #{{ item.deal_id }} · {{ item.reason }}<br><small>{{ item.status }}</small></span>
+        {% if item.status == "PENDING" and user.role in ["ADMIN","MANAGER"] %}
+        <form method="post" action="/reversals/{{ item.id }}/approve">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <button type="submit">Approve</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <p>No reversal requests.</p>
+    {% endfor %}
+  </article>
+</section>
+<section class="panel">
+  <h2>Immutable audit trail</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>Action</th><th>Entity</th><th>User</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td>{{ log.created_at.strftime("%d %b %H:%M") }}</td>
+          <td>{{ log.action }}</td>
+          <td>{{ log.entity_type }} #{{ log.entity_id }}</td>
+          <td>{{ log.user_id or "System" }}</td>
+          <td><small>{{ log.details or "" }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

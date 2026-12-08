@@ -1,0 +1,208 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard · FX Ledger{% endblock %}
+{% block content %}
+  <header>
+    <div>
+      <small>{{ organization.name }} · {{ user.role }}</small>
+      <h1 id="dashboard">Good day, {{ user.name }}</h1>
+    </div>
+    <form action="/logout" method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <button type="submit">Sign out</button>
+    </form>
+    <form method="get">
+      <select name="branch" onchange="this.form.submit()">
+        <option value="">All branches</option>
+        {% for b in branches %}
+        <option value="{{ b.id }}" {% if selected_branch == b.id %}selected{% endif %}>{{ b.name }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </header>
+  <section class="stats">
+    <article><label>Realized profit</label><b>{{ base }} {{ "%.2f"|format(profit) }}</b><i class="green">From recorded deals</i></article>
+    <article><label>Receivables</label><b>{{ base }} {{ "%.2f"|format(receivable) }}</b><i class="amber">Customers owe you</i></article>
+    <article><label>Payables</label><b>{{ base }} {{ "%.2f"|format(payable) }}</b><i class="red">You owe suppliers</i></article>
+    <article><label>Open items</label><b>{{ open_count }}</b><i>Needs collection/payment</i></article>
+  </section>
+  <section class="analytics-grid">
+    <article class="panel">
+      <div class="panel-title"><div><small>14-DAY TREND</small><h2>Daily realized profit</h2></div></div>
+      <div class="bar-chart">
+        {% for d in analytics.days %}
+        <div class="bar-column" title="{{ d.label }}: {{ base }} {{ '%.2f'|format(d.profit) }}">
+          <span style="height:{{ d.height }}%"></span>
+          <small>{{ d.label[:2] }}</small>
+        </div>
+        {% endfor %}
+      </div>
+    </article>
+    <article class="panel">
+      <div class="panel-title"><div><small>OUTSTANDING</small><h2>Payment aging</h2></div></div>
+      <div class="metric-list">
+        {% for a in analytics.aging %}
+        <div><span>{{ a.label }}</span><b>{{ base }} {{ "%.2f"|format(a.amount) }}</b></div>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+  <section class="analytics-grid">
+    <article class="panel">
+      <div class="panel-title"><div><small>CURRENCY PERFORMANCE</small><h2>Volume and profit</h2></div></div>
+      <div class="metric-list">
+        {% for c in analytics.currencies[:6] %}
+        <div>
+          <span><b>{{ c.label }}</b> · {{ c.count }} deals</span>
+          <span>{{ base }} {{ "%.2f"|format(c.volume) }} volume · <b class="green">{{ "%.2f"|format(c.profit) }} profit</b></span>
+        </div>
+        {% else %}
+        <p>No deal data yet.</p>
+        {% endfor %}
+      </div>
+    </article>
+    <article class="panel">
+      <div class="panel-title"><div><small>BRANCH PERFORMANCE</small><h2>Profit leaderboard</h2></div></div>
+      <div class="metric-list">
+        {% for b in analytics.branches %}
+        <div><span><b>{{ b.label }}</b> · {{ b.count }} deals</span><b>{{ base }} {{ "%.2f"|format(b.profit) }}</b></div>
+        {% else %}
+        <p>No branch data yet.</p>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+  {% if user.role != "AUDITOR" %}
+  <section class="panel" id="new">
+    <div class="panel-title">
+      <div><small>QUICK ENTRY</small><h2>Record a currency deal</h2></div>
+      <span>Amounts settle in {{ base }}</span>
+    </div>
+    <form action="/deals" method="post" class="deal-form">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <label>Branch
+        <select name="branch_id" required>
+          {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Deal type
+        <select name="kind" id="kind"><option>BUY</option><option>SELL</option><option>MATCHED</option></select>
+      </label>
+      <label>Person / company
+        <input name="contact_name" list="contacts" required>
+        <datalist id="contacts">{% for c in contacts %}<option>{{ c.name }}</option>{% endfor %}</datalist>
+      </label>
+      <label>Phone<input name="phone" placeholder="+6012..."></label>
+      <label>Currency<input name="currency" value="USD" maxlength="3" required></label>
+      <label>Foreign amount<input name="foreign_amount" type="number" step=".0001" min=".0001" required></label>
+      <label>Buy rate<input name="buy_rate" type="number" step=".000001" min="0" value="0"></label>
+      <label>Sell rate<input name="sell_rate" type="number" step=".000001" min="0" value="0"></label>
+      <label>Paid now ({{ base }})<input name="paid_amount" type="number" step=".01" min="0" value="0"></label>
+      <label>Settlement account
+        <select name="account_id">
+          <option value="">Do not post</option>
+          {% for a in accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="wide">Notes<input name="notes" placeholder="Reference, bank, purpose..."></label>
+      <button class="primary" type="submit">Save deal</button>
+    </form>
+  </section>
+  {% endif %}
+  <section class="panel" id="inventory">
+    <div class="panel-title"><div><small>POSITION</small><h2>Currency inventory</h2></div></div>
+    <div class="stock-grid">
+      {% for s in stocks %}
+      <article>
+        <b>{{ s.currency }}</b>
+        <strong>{{ "%.4f"|format(s.amount) }}</strong>
+        <span>Avg cost {{ "%.6f"|format(s.avg_rate) }} {{ base }}</span>
+      </article>
+      {% else %}
+      <p>No inventory yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="panel" id="ledger">
+    <div class="panel-title"><div><small>AUDIT TRAIL</small><h2>Deal ledger</h2></div></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date / ID</th><th>Person</th><th>Deal</th><th>Foreign</th>
+            <th>Total</th><th>Profit</th><th>Balance</th><th>Status / payment</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in deals %}
+          <tr>
+            <td><small>{{ d.created_at.strftime("%d %b %H:%M") }}</small><br>#{{ d.id }} · {{ d.branch.code }}</td>
+            <td><b>{{ d.contact.name }}</b><br><small>{{ d.source }}</small></td>
+            <td>
+              <span class="type {{ d.kind|lower }}">{{ d.kind }}</span>
+              <br><small>Buy {{ d.buy_rate }} / Sell {{ d.sell_rate }}</small>
+            </td>
+            <td><b>{{ d.currency }} {{ d.foreign_amount }}</b></td>
+            <td>{{ base }} {{ "%.2f"|format(d.local_total) }}</td>
+            <td class="{% if d.profit >= 0 %}green{% else %}red{% endif %}">{{ "%.2f"|format(d.profit) }}</td>
+            <td><b>{{ base }} {{ "%.2f"|format(d.due) }}</b><br><small>{{ d.direction }}</small></td>
+            <td>
+              <span class="status {{ d.status|lower }}">{{ d.status }}</span>
+              <a href="/receipts/{{ d.id }}" target="_blank">Receipt</a>
+              {% if user.role != "AUDITOR" %}
+              <form method="post" action="/receipts/{{ d.id }}/send" class="pay">
+                <input type="hidden" name="_csrf" value="{{ csrf }}">
+                <select name="channel"><option>WHATSAPP</option><option>EMAIL</option></select>
+                <input name="destination" placeholder="Phone or email" required>
+                <button type="submit">Send receipt</button>
+              </form>
+              <form method="post" action="/deals/{{ d.id }}/reversal" class="pay">
+                <input type="hidden" name="_csrf" value="{{ csrf }}">
+                <input name="reason" placeholder="Reversal reason" required>
+                <button type="submit">Request reversal</button>
+              </form>
+              {% endif %}
+              {% if d.due > 0 and user.role != "AUDITOR" %}
+              <form action="/deals/{{ d.id }}/payments" method="post" class="pay">
+                <input type="hidden" name="_csrf" value="{{ csrf }}">
+                <input name="amount" type="number" step=".01" max="{{ d.due }}" placeholder="Amount" required>
+                <select name="method"><option>CASH</option><option>BANK</option><option>EWALLET</option></select>
+                <select name="account_id">
+                  <option value="">No account</option>
+                  {% for a in accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
+                </select>
+                <button type="submit">Pay</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8">No deals recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel" id="whatsapp">
+    <div class="panel-title">
+      <div><small>AUTOMATION</small><h2>WhatsApp inbox</h2></div>
+      <a href="/integrations/whatsapp">Manage connection</a>
+    </div>
+    <p><code>BUY USD 1000 @ 4.25 FROM Ali PAID 2000</code></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Phone</th><th>Message</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for m in inbox %}
+          <tr>
+            <td>{{ m.phone }}</td>
+            <td>{{ m.body }}{% if m.error %}<br><small class="red">{{ m.error }}</small>{% endif %}</td>
+            <td><span class="status {{ m.status|lower }}">{{ m.status }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3">No WhatsApp messages received.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

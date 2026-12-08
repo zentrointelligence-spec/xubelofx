@@ -1,0 +1,53 @@
+<header class="lp-nav" data-lp-nav>
+  <div class="lp-nav-inner">
+    <a class="lp-brand" href="/">
+      <span class="lp-mark" aria-hidden="true">FX</span>
+      <span>FX Ledger</span>
+    </a>
+
+    <nav class="lp-nav-links" aria-label="Primary">
+      <a href="#platform">Platform</a>
+      <a href="#solutions">Solutions</a>
+      <a href="#security">Security</a>
+      <a href="#pricing">Pricing</a>
+    </nav>
+
+    <div class="lp-nav-actions">
+      {% if user %}
+      <a class="lp-link" href="/app">Open app</a>
+      {% else %}
+      <a class="lp-link" href="/login">Sign in</a>
+      <a class="lp-btn lp-btn-lime" href="/register">Start free</a>
+      {% endif %}
+      <button type="button" class="lp-menu-btn" data-lp-menu-open aria-expanded="false" aria-controls="lp-drawer" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="lp-drawer" id="lp-drawer" data-lp-drawer hidden>
+  <div class="lp-drawer-panel" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+    <div class="lp-drawer-head">
+      <a class="lp-brand" href="/">
+        <span class="lp-mark" aria-hidden="true">FX</span>
+        <span>FX Ledger</span>
+      </a>
+      <button type="button" class="lp-drawer-close" data-lp-menu-close aria-label="Close menu">Close</button>
+    </div>
+    <nav class="lp-drawer-links" aria-label="Mobile">
+      <a href="#platform" data-lp-menu-close>Platform</a>
+      <a href="#solutions" data-lp-menu-close>Solutions</a>
+      <a href="#security" data-lp-menu-close>Security</a>
+      <a href="#pricing" data-lp-menu-close>Pricing</a>
+    </nav>
+    <div class="lp-drawer-actions">
+      {% if user %}
+      <a class="lp-btn lp-btn-lime" href="/app">Open app</a>
+      {% else %}
+      <a class="lp-btn lp-btn-ghost" href="/login">Sign in</a>
+      <a class="lp-btn lp-btn-lime" href="/register">Start free</a>
+      {% endif %}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,18 @@
+<section class="lp-rates" aria-label="Indicative currency rates">
+  <div class="lp-wrap lp-rates-inner">
+    <ul class="lp-rates-track" data-rates>
+      {% for r in rates %}
+      <li data-pair="{{ r.pair }}" data-rate="{{ r.rate }}" data-direction="{{ r.direction }}">
+        <span class="lp-rates-pair">{{ r.pair }}</span>
+        <strong>{{ r.rate }}</strong>
+        <span class="lp-rates-dir {{ r.direction }}" aria-hidden="true"></span>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="lp-rates-meta">
+      <span>Indicative rates</span>
+      <span>Updated just now</span>
+    </div>
+  </div>
+  <p class="lp-rates-note lp-wrap">For illustration only — not official or executable market rates.</p>
+</section>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}FX Ledger{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/saas.css">
+</head>
+<body class="app-shell">
+<aside>
+  <div class="brand"><span>FX</span> Ledger</div>
+  <p>Currency operations</p>
+  <nav>
+    <a href="/app" class="{% if nav_active == 'dashboard' %}active{% endif %}">Dashboard</a>
+    <a href="/account" class="{% if nav_active == 'account' %}active{% endif %}">My account</a>
+    <a href="/compliance" class="{% if nav_active == 'compliance' %}active{% endif %}">Audit{% if kyc_enabled %} &amp; KYC{% endif %}</a>
+    <a href="/finance" class="{% if nav_active == 'finance' %}active{% endif %}">Cash &amp; bank</a>
+    <a href="/imports" class="{% if nav_active == 'imports' %}active{% endif %}">Excel import</a>
+    <a href="/billing" class="{% if nav_active == 'billing' %}active{% endif %}">Billing</a>
+    <a href="/integrations/whatsapp" class="{% if nav_active == 'whatsapp' %}active{% endif %}">WhatsApp</a>
+    {% if user.role in ["ADMIN", "MANAGER"] %}
+    <a href="/team" class="{% if nav_active == 'team' %}active{% endif %}">Team &amp; roles</a>
+    {% endif %}
+    {% if platform_admin %}
+    <a href="/platform" class="{% if nav_active == 'platform' %}active{% endif %}">Platform admin</a>
+    {% endif %}
+    <a href="/app#new">New deal</a>
+    <a href="/app#inventory">Inventory</a>
+    <a href="/app#ledger">Deal ledger</a>
+  </nav>
+  {% if user.role in ["ADMIN", "MANAGER"] %}
+  <form action="/branches" method="post" class="branch-form">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <strong>Add branch</strong>
+    <input name="name" placeholder="Branch name" required>
+    <input name="code" placeholder="Code" required>
+    <button type="submit">Add</button>
+  </form>
+  {% endif %}
+</aside>
+<main>
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

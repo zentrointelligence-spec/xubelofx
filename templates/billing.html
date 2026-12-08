@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+{% block title %}Billing · FX Ledger{% endblock %}
+{% block content %}
+<header>
+  <div><small>SUBSCRIPTION</small><h1>Plans and billing</h1></div>
+  <span>{{ subscription.status }}</span>
+</header>
+<section class="stats">
+  <article><label>Current plan</label><b>{{ subscription.plan }}</b><i>{{ subscription.status }}</i></article>
+  <article><label>Trial ends</label><b>{{ subscription.trial_ends_at or "—" }}</b><i>Upgrade any time</i></article>
+  <article><label>Branches</label><b>{{ branch_count }} / {{ limits.branches }}</b></article>
+  <article><label>Employees</label><b>{{ user_count }} / {{ limits.users }}</b></article>
+</section>
+<section class="analytics-grid">
+  {% for plan in ["STARTER","PRO","ENTERPRISE"] %}
+  <article class="panel">
+    <small>{{ plan }}</small>
+    <h2>{{ {"STARTER":"Small exchange desk","PRO":"Growing multi-branch business","ENTERPRISE":"Large network"}[plan] }}</h2>
+    <p>{{ PLAN_LIMITS[plan].branches }} branches · {{ PLAN_LIMITS[plan].users }} users</p>
+    <form method="post" action="/billing/checkout">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="plan" value="{{ plan }}">
+      <button class="primary" type="submit">Choose {{ plan }}</button>
+    </form>
+  </article>
+  {% endfor %}
+</section>
+{% if not stripe_ready %}
+<section class="panel">
+  <b>Billing configuration required</b>
+  <p>Add STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and Stripe Price IDs to activate checkout.</p>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,76 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fxledger}
+      POSTGRES_USER: ${POSTGRES_USER:-fxledger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fxledger} -d ${POSTGRES_DB:-fxledger}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  app:
+    build: .
+    ports: ["8001:8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-fxledger}:${POSTGRES_PASSWORD:-change-this-password}@db:5432/${POSTGRES_DB:-fxledger}
+      BASE_CURRENCY: ${BASE_CURRENCY:-MYR}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:--YDE5zZJUgmGcXz_JBQePZ76uGycqMhJu8KZhmcczDc=}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-change-me}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_GRAPH_VERSION: ${WHATSAPP_GRAPH_VERSION:-v23.0}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_STARTER: ${STRIPE_PRICE_STARTER:-}
+      STRIPE_PRICE_PRO: ${STRIPE_PRICE_PRO:-}
+      STRIPE_PRICE_ENTERPRISE: ${STRIPE_PRICE_ENTERPRISE:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_TLS: ${SMTP_TLS:-true}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-noreply@localhost}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\")"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  proxy:
+    image: caddy:2-alpine
+    profiles: ["production"]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+  backup:
+    image: postgres:16-alpine
+    profiles: ["backup"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fxledger}:${POSTGRES_PASSWORD:-change-this-password}@db:5432/${POSTGRES_DB:-fxledger}
+      BACKUP_DIR: /backups
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+    entrypoint: ["/scripts/backup.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  postgres_data:
+  caddy_data:

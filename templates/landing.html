@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FX Ledger — The operating system for money exchangers</title>
+  <meta name="description" content="Manage rates, cash positions, payments, receipts and branch performance in real time with FX Ledger.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/landing.css">
+</head>
+<body class="landing">
+  {% include "landing/nav.html" %}
+  <main>
+    {% include "landing/hero.html" %}
+    {% include "landing/rates.html" %}
+    {% include "landing/capabilities.html" %}
+    {% include "landing/product.html" %}
+    {% include "landing/security.html" %}
+    {% include "landing/how.html" %}
+    {% include "landing/cta.html" %}
+  </main>
+  {% include "landing/footer.html" %}
+  <script src="/static/landing.js" defer></script>
+</body>
+</html>

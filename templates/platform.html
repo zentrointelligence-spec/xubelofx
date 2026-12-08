@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% block title %}Platform Admin · FX Ledger{% endblock %}
+{% block content %}
+<header>
+  <div><small>PLATFORM</small><h1>SaaS tenant administration</h1></div>
+  <span>{{ organizations|length }} tenants</span>
+</header>
+<section class="stats">
+  <article><label>Organizations</label><b>{{ organizations|length }}</b></article>
+  <article><label>Active</label><b>{{ organizations|selectattr("active")|list|length }}</b></article>
+  <article><label>Users</label><b>{{ total_users }}</b></article>
+  <article><label>Deals</label><b>{{ total_deals }}</b></article>
+</section>
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Organization</th><th>Plan</th><th>Status</th><th>Created</th><th>Control</th></tr></thead>
+      <tbody>
+        {% for o in organizations %}
+        <tr>
+          <td><b>{{ o.name }}</b><br><small>{{ o.slug }}</small></td>
+          <td>{{ subscriptions.get(o.id).plan if subscriptions.get(o.id) else "None" }}</td>
+          <td>{{ "ACTIVE" if o.active else "SUSPENDED" }}</td>
+          <td>{{ o.created_at }}</td>
+          <td>
+            <form method="post" action="/platform/organizations/{{ o.id }}/toggle">
+              <input type="hidden" name="_csrf" value="{{ csrf }}">
+              <button type="submit">{{ "Suspend" if o.active else "Activate" }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
